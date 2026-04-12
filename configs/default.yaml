@@ -1,0 +1,59 @@
+# Credit risk decision system — default configuration
+# Paths are relative to repository root unless absolute.
+
+paths:
+  data_file: data/lending_data.csv
+  output_dir: outputs
+
+random_seed: 42
+
+split:
+  train_fraction: 0.6
+  validation_fraction: 0.2
+  # remainder → test
+  stratify: true
+
+features:
+  target_column: loan_status
+  # 0 = performing / good, 1 = default (high risk)
+  feature_columns:
+    - loan_size
+    - interest_rate
+    - borrower_income
+    - debt_to_income
+    - num_of_accounts
+    - derogatory_marks
+    - total_debt
+
+business:
+  # LGD: share of exposure not recovered if the loan defaults (industry-style input; calibrate to product).
+  loss_given_default: 0.45
+  # FP cost per defaulter we approved: loan_size × LGD × multiplier.
+  # Multiplier = 1.0 means "one full LGD application of exposure"; tune to match severity / recoveries.
+  cost_false_positive_base: 1.0
+  # FN: fixed opportunity cost when we reject a performing borrower (forgone NPV / margin — not loan_size).
+  # Chosen as same currency unit as FP loss proxy for comparable thresholding (tune to your P&L).
+  cost_false_negative: 650.0
+  # Flat ops cost per application sent to manual review (underwriting labor); in reporting / row-cost proxy only,
+  # not inside the grid search that selects t* (see decision_engine/cost_optimizer.py).
+  cost_manual_review: 120.0
+
+models:
+  logistic_regression:
+    max_iter: 500
+    class_weight: balanced
+  random_forest:
+    n_estimators: 200
+    max_depth: 12
+    min_samples_leaf: 20
+    class_weight: balanced
+    n_jobs: -1
+
+decision:
+  # Half-width (in probability units) around cost-optimal threshold for "review" band.
+  review_band: 0.04
+  # Grid resolution for threshold search on validation scores.
+  threshold_grid_size: 1001
+
+reporting:
+  primary_model: random_forest
