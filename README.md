@@ -1,8 +1,6 @@
 # Credit risk decision system
 
-## Executive summary
-
-This repository implements an **underwriting decision system**: models estimate **default probability**, a **cost-based threshold** is chosen on a **held-out validation** set, and every application is routed to **approve**, **manual review**, or **reject**. Reporting emphasizes **portfolio economics** (approval volume, realized and expected loss on approvals, total cost proxy)—not headline accuracy.
+The model estimates the chance of default. A policy tuned on validation data routes each application to approval, review, or rejection. The report shows approval volume and the estimated cost of that policy.
 
 It is intentionally **honest about limitations**: synthetic demo data, random stratified splits (no origination date), and a simplified P&L. The value for senior interviews is **correct problem framing**: separating **ranking quality** (ROC-AUC), **operating point** (threshold), and **operations** (review band).
 
@@ -152,25 +150,6 @@ Exact rows depend on seed and data.
 
 ---
 
-## 9. Interview talking points (defensibility)
-
-1. **Why threshold optimization?**  
-   Credit is a **decision problem**: the business needs an **operating point** that balances **loss from bad approvals** and **opportunity cost from good rejections**. AUC alone does not pick that point.
-
-2. **Why business metrics > accuracy?**  
-   **Class imbalance** and **asymmetric costs** make accuracy misleading. We report **approval rate**, **default rate on approves**, **expected loss on approves**, and a **cost proxy** aligned with the stated P&L assumptions.
-
-3. **Why a review band?**  
-   **Model uncertainty** and **policy** concentrate near the cutoff; forcing a hard binary decision on every borderline file is brittle. The band is an **explicit ops contract** (manual queue / second line).
-
-4. **When would the model fail?**  
-   **Covariate shift** (new products, macro stress), **label delay** and **selection bias** (only observe performance on approved loans), **weak features**, and **miscalibrated probabilities**. Mitigations: **OOT validation**, **reject inference**, **calibration**, **drift monitoring**, **champion–challenger**.
-
-5. **How does this scale?**  
-   **Batch scoring**: parallelize inference; **online**: low-latency model service + **policy engine** (versioned thresholds and bands); **governance**: audit logs of **\(p\)**, **decision**, **threshold version**, and **feature snapshot**.
-
----
-
 ## Setup
 
 Python 3.10+ recommended.
@@ -203,18 +182,6 @@ run.py
 requirements.txt
 README.md
 ```
-
----
-
-## Final verification checklist
-
-- [ ] **No data leakage** — `python scripts/validate_system.py`; target ∉ features; disjoint splits; LR scaler fit on train only.
-- [ ] **Metrics correct** — formulas in `evaluation/metrics.py` module docstring; P/R/F1 = binary @ \(t^\*\); approval metrics = three-way policy.
-- [ ] **Business logic valid** — FP/FN costs documented in `configs/default.yaml`; \(t^\*\) minimizes validation cost; test not used for tuning.
-- [ ] **Decisions interpretable** — `policy.py` documents bands and edge cases; summaries label binary vs three-way metrics.
-- [ ] **Results explained** — README §6 interprets AUC and trade-offs without inflating claims.
-- [ ] **Resume-ready** — one-liner: *“End-to-end credit decision system: val-only cost-based thresholds, three-way approve/review/reject, portfolio metrics.”*
-- [ ] **Portfolio-ready** — methodology block in `outputs/report.json` mirrors interview narrative.
 
 ---
 
